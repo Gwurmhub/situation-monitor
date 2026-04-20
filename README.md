@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Middle East Situational Monitor
 
-## Getting Started
+An interactive, analyst-oriented situational monitor for the Middle East. Built on a modern-atlas cartographic base, it layers control zones, military sites, rocket arcs, naval positions, open-source news, OSINT X feeds, a per-country Indicators & Warnings matrix, and detailed faction dossiers with citations.
 
-First, run the development server:
+It is designed to look like something an intelligence analyst would actually use on a laptop — tight cartography, light cognitive load, and every claim traceable to a source.
+
+## Quickstart
 
 ```bash
-npm run dev
+npm install
+cp .env.example .env.local   # optional: add X_BEARER_TOKEN for OSINT feed
+npm run dev                  # http://localhost:3000
 # or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run demo                 # production build + server at http://127.0.0.1:3000 — use this when showing locally
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `X_BEARER_TOKEN` (optional) — X (Twitter) API v2 bearer token. Without it, the OSINT tab shows an inline notice linking to the Sources page. With it, the app queries recent posts from your configured handles.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything else runs offline against static GeoJSON and the public GDELT news API (no key required).
 
-## Learn More
+## Features
 
-To learn more about Next.js, take a look at the following resources:
+- **Atlas map theme** — off-white canvas, soft pastel country fills, graticule, scale bar, compass rose, serif title block. Satellite alt-theme available.
+- **Active countries** — Iran, Iraq, Syria, Lebanon, Yemen, Israel. Click to drill into province borders, cities, control zones, military sites, naval positions, rocket arcs, and conflict events.
+- **Faction dossiers** — click any control zone for a detailed intel card (leadership, order of battle, funding, strategic objectives, footnote citations).
+- **Indicators & Warnings** — per-country R/A/G matrix across five categories (mobilization, rhetoric, exercises, naval/air, cyber) with badge overlays on the world map.
+- **News + OSINT feed** — GDELT-backed trusted-domain filter (max 10 sources) and X recent-search OSINT feed (max 5 accounts). All configurable at `/sources`.
+- **Draw overlay** — annotate the map with freehand/polygon/point tools.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Top-bar controls
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Button | Purpose |
+|---|---|
+| Sources (top-left) | Manage trusted news domains and OSINT X accounts. |
+| I&W (top-left) | Open the Indicators & Warnings dashboard. |
+| Settings (top-right) | Change map theme, toggle labels, borders, graticule. |
+| Layers (top-right) | Toggle control zones, military sites, naval, rocket arcs, news feed. |
+| Compass (top-right) | Click to reset north. |
 
-## Deploy on Vercel
+## Architecture
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Next.js 16 App Router, React 19, TypeScript.
+- MapLibre GL JS via `react-map-gl/maplibre`.
+- TailwindCSS 4 for UI.
+- Static GeoJSON under `public/` and `src/data/`; no DB.
+- Server routes under `src/app/api/` wrap GDELT and X.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Screenshot
+
+_Add a screenshot at `public/screenshot.png` and reference it here once the map is themed to your taste._
+
+## Roadmap
+
+- Indicator history graphs, per-country trend lines.
+- Analyst collaboration: shared notes and drawn annotations.
+- Full Middle East expansion (Turkey, Saudi, Egypt, Jordan).
+- Deploy target: Vercel; `npm run build` must stay clean.

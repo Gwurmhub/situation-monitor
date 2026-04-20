@@ -1,0 +1,22 @@
+/** Image IDs registered in MapLibre; must match `factionId` on control zones and filenames in public/icons/factions/ */
+export const FACTION_MAP_ICON_IDS = [
+  "irgc",
+  "kurdish",
+  "jaish-adl",
+  "hts",
+  "sdf",
+  "sna",
+  "saa",
+  "isis",
+  "peshmerga",
+  "pmf",
+  "houthis",
+  "irg",
+  "stc",
+  "aqap",
+  "hezbollah",
+  "unifil",
+  "idf",
+  "hamas",
+  "pa",
+] as const;

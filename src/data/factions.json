@@ -1,0 +1,34 @@
+[
+  { "id": "irgc", "name": "Islamic Revolutionary Guard Corps", "shortName": "IRGC", "color": "#b71c1c", "type": "military", "country": "Iran", "description": "Iran's ideological armed force, controls significant economic and military assets" },
+  { "id": "iran-military", "name": "Iranian Armed Forces", "shortName": "Artesh", "color": "#1b5e20", "type": "military", "country": "Iran", "description": "Iran's conventional military forces" },
+  { "id": "kurdish-iran", "name": "Kurdish Forces (PJAK/KDPI)", "shortName": "Kurdish", "color": "#f9a825", "type": "separatist", "country": "Iran", "description": "Kurdish separatist and opposition groups in western Iran" },
+  { "id": "baluchi", "name": "Jaish al-Adl", "shortName": "Jaish al-Adl", "color": "#2d2d2d", "type": "terrorist", "country": "Iran", "description": "Sunni militant group operating in Sistan-Baluchestan" },
+
+  { "id": "hts", "name": "Hayat Tahrir al-Sham", "shortName": "HTS", "color": "#2e7d32", "type": "militia", "country": "Syria", "description": "Dominant rebel faction controlling Idlib and northern Syria" },
+  { "id": "sdf", "name": "Syrian Democratic Forces", "shortName": "SDF", "color": "#f9a825", "type": "militia", "country": "Syria", "description": "Kurdish-led coalition controlling northeast Syria" },
+  { "id": "sna", "name": "Syrian National Army", "shortName": "SNA", "color": "#e65100", "type": "militia", "country": "Syria", "description": "Turkish-backed opposition forces in northern Syria" },
+  { "id": "saa", "name": "Syrian Arab Army", "shortName": "SAA", "color": "#616161", "type": "government", "country": "Syria", "description": "Assad regime military forces" },
+  { "id": "isis-syria", "name": "Islamic State (Syria)", "shortName": "ISIS", "color": "#1a1a1a", "type": "terrorist", "country": "Syria", "description": "ISIS remnants operating in Syrian desert" },
+  { "id": "russia-syria", "name": "Russian Forces (Syria)", "shortName": "Russia", "color": "#9e9e9e", "type": "military", "country": "Syria", "description": "Russian military presence at Tartus and Hmeimim" },
+  { "id": "iran-syria", "name": "Iranian/Hezbollah Forces (Syria)", "shortName": "Iran/Hezb.", "color": "#fdd835", "type": "paramilitary", "country": "Syria", "description": "IRGC advisors and Hezbollah fighters in Syria" },
+
+  { "id": "isf", "name": "Iraqi Security Forces", "shortName": "ISF", "color": "#558b2f", "type": "government", "country": "Iraq", "description": "Iraqi government military and police forces" },
+  { "id": "pmf", "name": "Popular Mobilization Forces", "shortName": "PMF", "color": "#2e7d32", "type": "paramilitary", "country": "Iraq", "description": "Iranian-backed Shia militia umbrella organization" },
+  { "id": "peshmerga", "name": "Kurdish Peshmerga", "shortName": "Peshmerga", "color": "#f9a825", "type": "military", "country": "Iraq", "description": "Kurdistan Regional Government armed forces" },
+  { "id": "isis-iraq", "name": "Islamic State (Iraq)", "shortName": "ISIS", "color": "#1a1a1a", "type": "terrorist", "country": "Iraq", "description": "ISIS insurgent remnants in Iraq" },
+  { "id": "us-iraq", "name": "US/Coalition Forces (Iraq)", "shortName": "US/Coalition", "color": "#1565c0", "type": "coalition", "country": "Iraq", "description": "US and international coalition military presence" },
+
+  { "id": "houthis", "name": "Ansar Allah (Houthis)", "shortName": "Houthis", "color": "#c62828", "type": "militia", "country": "Yemen", "description": "Iranian-backed Shia rebel movement controlling northern Yemen" },
+  { "id": "yemen-gov", "name": "Internationally Recognized Government", "shortName": "IRG", "color": "#1976d2", "type": "government", "country": "Yemen", "description": "Saudi-backed Yemeni government" },
+  { "id": "stc", "name": "Southern Transitional Council", "shortName": "STC", "color": "#00838f", "type": "separatist", "country": "Yemen", "description": "UAE-backed southern separatist movement" },
+  { "id": "aqap", "name": "Al-Qaeda in the Arabian Peninsula", "shortName": "AQAP", "color": "#1a1a1a", "type": "terrorist", "country": "Yemen", "description": "Al-Qaeda affiliate operating in Yemen" },
+
+  { "id": "hezbollah", "name": "Hezbollah", "shortName": "Hezbollah", "color": "#fdd835", "type": "paramilitary", "country": "Lebanon", "description": "Iranian-backed Shia militant and political organization" },
+  { "id": "laf", "name": "Lebanese Armed Forces", "shortName": "LAF", "color": "#388e3c", "type": "government", "country": "Lebanon", "description": "Lebanese national military" },
+  { "id": "unifil", "name": "UNIFIL", "shortName": "UNIFIL", "color": "#4fc3f7", "type": "coalition", "country": "Lebanon", "description": "UN Interim Force in Lebanon" },
+
+  { "id": "idf", "name": "Israel Defense Forces", "shortName": "IDF", "color": "#1565c0", "type": "military", "country": "Israel", "description": "Israeli military forces" },
+  { "id": "hamas", "name": "Hamas", "shortName": "Hamas", "color": "#1b5e20", "type": "terrorist", "country": "Israel", "description": "Palestinian Islamist militant organization controlling Gaza" },
+  { "id": "pij", "name": "Palestinian Islamic Jihad", "shortName": "PIJ", "color": "#1a1a1a", "type": "terrorist", "country": "Israel", "description": "Iranian-backed Palestinian militant group in Gaza" },
+  { "id": "pa", "name": "Palestinian Authority", "shortName": "PA", "color": "#827717", "type": "government", "country": "Israel", "description": "Palestinian governing body in parts of the West Bank" }
+]
