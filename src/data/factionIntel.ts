@@ -536,6 +536,9 @@ export function getFactionIntel(key: string): FactionIntel | null {
   return LOOKUP.get(k) ?? null;
 }
 
+/** All factions in the active region, in their declaration order. */
+export const factionIntel: FactionIntel[] = FACTIONS;
+
 export function matchFactionByZone(shortName: string): FactionIntel | null {
   const s = shortName.toLowerCase().trim();
   for (const f of FACTIONS) {

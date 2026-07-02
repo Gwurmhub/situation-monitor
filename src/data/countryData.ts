@@ -5,8 +5,6 @@ interface CountryData {
   militarySites: FeatureCollection | null;
   navalPositions: FeatureCollection | null;
   conflictEvents: FeatureCollection | null;
-  rocketArcs: FeatureCollection | null;
-  rocketTargets: FeatureCollection | null;
   cities: FeatureCollection | null;
   provinces: FeatureCollection | null;
 }
@@ -179,8 +177,6 @@ function getIranData(): CountryData {
       point("IRGC exercise near Strait", "#ff6b35", [56.5, 26.8], { type: "buildup", summary: "IRGC naval exercise, 20+ vessels", date: "2026-03-20" }),
       point("Jaish al-Adl attack", "#ff6b35", [60.2, 27.0], { type: "battle", summary: "Militant attack on border post", date: "2026-03-18" }),
     ]),
-    rocketArcs: null,
-    rocketTargets: null,
     cities: fc([
       city("Tehran", [51.39, 35.69], 9040000, true),
       city("Mashhad", [59.60, 36.30], 3370000),
@@ -244,8 +240,6 @@ function getSyriaData(): CountryData {
       point("ISIS ambush", "#ff6b35", [39.0, 34.5], { type: "battle", summary: "ISIS ambush on SDF patrol in Deir ez-Zor", date: "2026-03-19" }),
       point("HTS-SNA clashes", "#ff6b35", [37.2, 36.8], { type: "battle", summary: "HTS-SNA skirmishes near Azaz corridor", date: "2026-03-21" }),
     ]),
-    rocketArcs: null,
-    rocketTargets: null,
     cities: fc([
       city("Damascus", [36.29, 33.51], 2080000, true),
       city("Aleppo", [37.16, 36.20], 1850000),
@@ -294,8 +288,6 @@ function getIraqData(): CountryData {
       point("Drone attack on US base", "#ff6b35", [42.5, 33.8], { type: "shelling", summary: "Militia drone attack on Al Asad", date: "2026-03-23" }),
       point("ISIS sleeper cell raid", "#ff6b35", [43.0, 34.8], { type: "battle", summary: "ISF raid on ISIS hideout in Kirkuk", date: "2026-03-20" }),
     ]),
-    rocketArcs: null,
-    rocketTargets: null,
     cities: fc([
       city("Baghdad", [44.37, 33.31], 7665000, true),
       city("Basra", [47.78, 30.51], 2750000),
@@ -349,8 +341,6 @@ function getYemenData(): CountryData {
       point("Houthi missile launch", "#ff6b35", [44.0, 16.0], { type: "shelling", summary: "Ballistic missile fired toward Red Sea", date: "2026-03-24" }),
       point("Coalition airstrike", "#ff6b35", [44.5, 15.5], { type: "airstrike", summary: "US/UK strike on Houthi launch site", date: "2026-03-23" }),
     ]),
-    rocketArcs: null,
-    rocketTargets: null,
     cities: fc([
       city("Sanaa", [44.21, 15.37], 3940000, true),
       city("Aden", [45.04, 12.79], 870000),
@@ -395,8 +385,6 @@ function getLebanonData(): CountryData {
     conflictEvents: fc([
       point("IDF strike on Hezbollah", "#ff6b35", [35.5, 33.25], { type: "airstrike", summary: "Israeli airstrike on Hezbollah position", date: "2026-03-22" }),
     ]),
-    rocketArcs: null,
-    rocketTargets: null,
     cities: fc([
       city("Beirut", [35.50, 33.89], 2420000, true),
       city("Tripoli", [35.84, 34.44], 500000),
@@ -414,26 +402,6 @@ function getLebanonData(): CountryData {
 
 // ==================== ISRAEL ====================
 function getIsraelData(): CountryData {
-  const rocketArcs = fc([
-    arc([34.45, 31.5], [34.78, 32.08], "#1b5e20", { faction: "Hamas", originName: "Gaza", targetName: "Tel Aviv" }),
-    arc([34.40, 31.4], [34.85, 31.25], "#1b5e20", { faction: "Hamas", originName: "Gaza", targetName: "Beer Sheva" }),
-    arc([34.42, 31.5], [35.23, 31.77], "#1a1a1a", { faction: "PIJ", originName: "Gaza", targetName: "Jerusalem" }),
-    arc([35.50, 33.25], [35.00, 32.80], "#fdd835", { faction: "Hezbollah", originName: "S. Lebanon", targetName: "Haifa" }),
-    arc([35.60, 33.30], [34.78, 32.08], "#fdd835", { faction: "Hezbollah", originName: "S. Lebanon", targetName: "Tel Aviv" }),
-    arc([44.0, 16.0], [34.78, 32.08], "#c62828", { faction: "Houthis", originName: "Yemen", targetName: "Tel Aviv" }),
-    arc([44.0, 16.0], [35.23, 31.77], "#c62828", { faction: "Houthis", originName: "Yemen", targetName: "Jerusalem" }),
-    arc([43.5, 33.5], [35.23, 31.77], "#2e7d32", { faction: "Iraqi Militia", originName: "Iraq", targetName: "Jerusalem" }),
-  ]);
-
-  const rocketTargets = fc([
-    point("Tel Aviv", "#ef4444", [34.78, 32.08], { attacks: 145, recentAttacks: "12 in last 7 days" }),
-    point("Jerusalem", "#ef4444", [35.23, 31.77], { attacks: 89, recentAttacks: "5 in last 7 days" }),
-    point("Haifa", "#ef4444", [35.00, 32.80], { attacks: 67, recentAttacks: "8 in last 7 days" }),
-    point("Beer Sheva", "#ef4444", [34.85, 31.25], { attacks: 52, recentAttacks: "3 in last 7 days" }),
-    point("Ashkelon", "#ef4444", [34.56, 31.67], { attacks: 98, recentAttacks: "15 in last 7 days" }),
-    point("Sderot", "#ef4444", [34.59, 31.52], { attacks: 203, recentAttacks: "22 in last 7 days" }),
-  ]);
-
   return {
     controlZones: fc([
       smoothZone("IDF Controlled", "IDF", "#1565c0", [
@@ -476,8 +444,6 @@ function getIsraelData(): CountryData {
       point("Hezbollah rocket barrage", "#ff6b35", [35.05, 33.10], { type: "shelling", summary: "Hezbollah rockets hit northern Israel", date: "2026-03-24" }),
       point("West Bank raid", "#ff6b35", [35.20, 32.20], { type: "battle", summary: "IDF raid in Nablus", date: "2026-03-23" }),
     ]),
-    rocketArcs,
-    rocketTargets,
     cities: fc([
       city("Jerusalem", [35.23, 31.77], 970000, true),
       city("Tel Aviv", [34.78, 32.08], 4340000),

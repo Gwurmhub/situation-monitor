@@ -25,7 +25,7 @@ export function Legend({ country }: LegendProps) {
   if (countryFactions.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 left-5 z-40 glass-panel px-5 py-4 animate-fade-in max-w-xs">
+    <div className="fixed bottom-12 left-4 z-30 glass-panel px-5 py-4 animate-fade-in max-w-xs">
       <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-3">
         Factions — {country}
       </div>

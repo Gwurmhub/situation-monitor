@@ -1,9 +1,13 @@
 "use client";
 
-import { X, GripHorizontal, Shield, Target, MapPin, DollarSign, AlertTriangle, Clock, ChevronDown, ChevronUp, FileText, ExternalLink } from "lucide-react";
+import { X, Shield, Target, MapPin, DollarSign, AlertTriangle, Clock, ChevronDown, ChevronUp, FileText, ExternalLink } from "lucide-react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import type { FactionIntel } from "@/data/factionIntel";
+
+const TOP_BAR_HEIGHT = 48;
+const SIDE_GUTTER = 16;
+const CARD_WIDTH = 460;
 
 interface FactionDossierProps {
   faction: FactionIntel;
@@ -61,18 +65,23 @@ function Expandable({ title, children, defaultOpen = false }: { title: string; c
   );
 }
 
-function useDraggable(initialX?: number) {
+function useDraggable() {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [ready, setReady] = useState(false);
   const dragging = useRef(false);
   const offset = useRef({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!ready && typeof window !== "undefined") {
-      setPos({ x: initialX ?? window.innerWidth - 440, y: 40 });
+      const cardW = Math.min(CARD_WIDTH, window.innerWidth - SIDE_GUTTER * 2);
+      setPos({
+        x: Math.max(SIDE_GUTTER, window.innerWidth - cardW - SIDE_GUTTER),
+        y: TOP_BAR_HEIGHT + 12,
+      });
       setReady(true);
     }
-  }, [ready, initialX]);
+  }, [ready]);
 
   const onDown = useCallback((e: React.PointerEvent) => {
     dragging.current = true;
@@ -82,45 +91,55 @@ function useDraggable(initialX?: number) {
 
   const onMove = useCallback((e: React.PointerEvent) => {
     if (!dragging.current) return;
+    const cardW = cardRef.current?.offsetWidth ?? CARD_WIDTH;
+    const cardH = cardRef.current?.offsetHeight ?? 200;
     setPos({
-      x: Math.max(-20, Math.min(e.clientX - offset.current.x, window.innerWidth - 60)),
-      y: Math.max(0, Math.min(e.clientY - offset.current.y, window.innerHeight - 60)),
+      x: Math.max(SIDE_GUTTER, Math.min(e.clientX - offset.current.x, window.innerWidth - cardW - SIDE_GUTTER)),
+      y: Math.max(TOP_BAR_HEIGHT + 4, Math.min(e.clientY - offset.current.y, window.innerHeight - Math.min(cardH, 80))),
     });
   }, []);
 
   const onUp = useCallback(() => { dragging.current = false; }, []);
 
-  return { pos, ready, onDown, onMove, onUp };
+  return { pos, ready, cardRef, onDown, onMove, onUp };
 }
 
 export function FactionDossier({ faction, onClose }: FactionDossierProps) {
-  const { pos, ready, onDown, onMove, onUp } = useDraggable();
+  const { pos, ready, cardRef, onDown, onMove, onUp } = useDraggable();
 
   if (!ready) return null;
 
   return (
     <div
-      className="fixed z-[60] w-[min(460px,calc(100vw-2rem))] max-w-[94vw] glass-panel rounded-2xl overflow-hidden animate-scale-in"
-      style={{ left: pos.x, top: pos.y, maxHeight: "calc(100vh - 40px)" }}
+      ref={cardRef}
+      className="fixed z-[60] w-[min(460px,calc(100vw-2rem))] max-w-[94vw] glass-panel overflow-hidden animate-scale-in"
+      style={{ left: pos.x, top: pos.y, maxHeight: "calc(100vh - 80px)" }}
     >
-      {/* Drag handle */}
+      {/* Gotham header strip */}
       <div
-        className="flex items-center justify-center py-2 cursor-grab active:cursor-grabbing
-          border-b border-white/[0.06] hover:bg-white/[0.02] transition-colors select-none"
+        className="gotham-header"
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
       >
-        <GripHorizontal size={16} className="text-zinc-600" />
+        <span className="gotham-header-title">Dossier · {faction.shortName}</span>
+        <button
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          onPointerDown={(e) => e.stopPropagation()}
+          aria-label="Close"
+          className="gotham-close"
+        >
+          <X size={14} strokeWidth={2.25} />
+        </button>
       </div>
 
-      <div className="overflow-y-auto" style={{ maxHeight: "calc(100vh - 100px)" }}>
+      <div className="overflow-y-auto" style={{ maxHeight: "calc(100vh - 120px)" }}>
         {/* Header section with accent color stripe */}
         <div className="relative">
-          <div className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: faction.color }} />
+          <div className="absolute inset-x-0 top-0 h-[2px]" style={{ backgroundColor: faction.color }} />
 
           <div className="px-6 pt-6 pb-5">
-            <div className="flex items-start justify-between mb-5">
+            <div className="flex items-start mb-5">
               <div className="flex items-start gap-4 min-w-0 flex-1">
                 {/* Insignia */}
                 {faction.insigniaUrl ? (
@@ -154,14 +173,6 @@ export function FactionDossier({ faction, onClose }: FactionDossierProps) {
                   </div>
                 </div>
               </div>
-
-              <button
-                onClick={onClose}
-                className="text-zinc-500 hover:text-white transition-colors p-1.5 -m-1 shrink-0
-                  hover:bg-white/5 rounded-lg"
-              >
-                <X size={16} />
-              </button>
             </div>
 
             {/* Threat Level */}

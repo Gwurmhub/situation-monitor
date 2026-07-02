@@ -82,9 +82,7 @@ export interface LayerVisibility {
   conflictEvents: boolean;
   militarySites: boolean;
   navalPositions: boolean;
-  flightPaths: boolean;
   news: boolean;
-  rocketAttacks: boolean;
 }
 
 export type ActiveView = "world" | "country";

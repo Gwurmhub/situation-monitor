@@ -1,0 +1,108 @@
+{
+  "id": "red-sea-escalation",
+  "name": "Red Sea Escalation",
+  "description": "Houthi anti-shipping campaign in the southern Red Sea / Bab-el-Mandeb. Merchant traffic shadowed by coalition escorts; Houthi missile batteries active on the Yemeni coast.",
+  "view": { "center": [43.2, 14.5], "zoom": 6.2 },
+  "newsQuery": "Houthi",
+  "annotations": [
+    {
+      "id": "redsea-merch-1",
+      "createdAt": 1711812100000,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [42.3, 14.8],
+      "rotation": 30,
+      "label": "MV Transit"
+    },
+    {
+      "id": "redsea-merch-2",
+      "createdAt": 1711812100001,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [42.9, 15.6],
+      "rotation": 30,
+      "label": "MV Transit 2"
+    },
+    {
+      "id": "redsea-escort",
+      "createdAt": 1711812100002,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [42.6, 15.2],
+      "rotation": 30,
+      "label": "DDG Escort"
+    },
+    {
+      "id": "redsea-missile-1",
+      "createdAt": 1711812100003,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "strike",
+      "coord": [43.0, 14.5],
+      "rotation": 270,
+      "label": "ASBM site"
+    },
+    {
+      "id": "redsea-missile-2",
+      "createdAt": 1711812100004,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "strike",
+      "coord": [43.5, 13.2],
+      "rotation": 270,
+      "label": "Coastal cruise"
+    },
+    {
+      "id": "redsea-mandeb-block",
+      "createdAt": 1711812100005,
+      "z": 1,
+      "kind": "line",
+      "style": "dashed",
+      "color": "#dc2626",
+      "coords": [
+        [43.1, 12.9],
+        [43.4, 12.65],
+        [43.6, 12.45]
+      ],
+      "label": "Threat axis"
+    },
+    {
+      "id": "redsea-transit-lane",
+      "createdAt": 1711812100006,
+      "z": 1,
+      "kind": "line",
+      "style": "solid",
+      "color": "#2563eb",
+      "width": 1.2,
+      "coords": [
+        [43.0, 12.0],
+        [42.8, 13.4],
+        [42.5, 14.8],
+        [41.9, 16.3]
+      ],
+      "label": "MSR TRANSIT"
+    },
+    {
+      "id": "redsea-threat-zone",
+      "createdAt": 1711812100007,
+      "z": 0,
+      "kind": "territory",
+      "name": "Houthi Engagement Zone",
+      "fillColor": "#dc2626",
+      "borderColor": "#7f1d1d",
+      "borderStyle": "dashed",
+      "fillOpacity": 0.18,
+      "coords": [
+        [43.0, 15.8],
+        [43.9, 14.5],
+        [44.1, 13.1],
+        [43.2, 12.8],
+        [42.6, 13.7],
+        [42.4, 15.2]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "strait-of-hormuz-2024",
+  "name": "Strait of Hormuz · 2024",
+  "description": "Iran-US tension scenario centered on the Strait of Hormuz: US carrier group outside, Iranian battleship and submarine posture at Bandar Abbas, dashed blockade line across the strait.",
+  "view": { "center": [56.2, 26.5], "zoom": 6.3 },
+  "newsQuery": "Hormuz",
+  "annotations": [
+    {
+      "id": "hormuz-carrier-1",
+      "createdAt": 1711812000000,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [58.6, 25.1],
+      "rotation": 300,
+      "scale": 1.1,
+      "label": "CSG-12"
+    },
+    {
+      "id": "hormuz-carrier-escort",
+      "createdAt": 1711812000001,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [59.2, 24.7],
+      "rotation": 315,
+      "label": "DDG Escort"
+    },
+    {
+      "id": "hormuz-iran-bs",
+      "createdAt": 1711812000002,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [56.3, 27.1],
+      "rotation": 210,
+      "label": "IRINS Jamaran"
+    },
+    {
+      "id": "hormuz-iran-sub",
+      "createdAt": 1711812000003,
+      "z": 2,
+      "kind": "stamp",
+      "stamp": "naval",
+      "coord": [55.9, 26.7],
+      "rotation": 225,
+      "label": "Fateh-class"
+    },
+    {
+      "id": "hormuz-blockade",
+      "createdAt": 1711812000004,
+      "z": 1,
+      "kind": "line",
+      "style": "dashed",
+      "color": "#dc2626",
+      "width": 1.4,
+      "coords": [
+        [56.05, 26.47],
+        [56.4, 26.3],
+        [56.7, 26.15],
+        [56.95, 26.0]
+      ],
+      "label": "Anti-shipping envelope"
+    },
+    {
+      "id": "hormuz-approach",
+      "createdAt": 1711812000005,
+      "z": 1,
+      "kind": "line",
+      "style": "solid",
+      "color": "#0f172a",
+      "coords": [
+        [58.6, 25.1],
+        [57.8, 25.7],
+        [57.0, 26.1],
+        [56.4, 26.4]
+      ],
+      "label": "Ingress track"
+    },
+    {
+      "id": "hormuz-gulf-zone",
+      "createdAt": 1711812000006,
+      "z": 0,
+      "kind": "territory",
+      "name": "IRGCN Fast-Boat Zone",
+      "fillColor": "#dc2626",
+      "borderColor": "#7f1d1d",
+      "borderStyle": "dashed",
+      "fillOpacity": 0.2,
+      "coords": [
+        [55.6, 26.9],
+        [56.9, 26.85],
+        [56.7, 26.3],
+        [55.8, 26.35]
+      ]
+    }
+  ]
+}

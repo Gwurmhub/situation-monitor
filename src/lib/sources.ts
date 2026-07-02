@@ -11,32 +11,25 @@ export interface NewsSource {
 }
 
 export const NEWS_SOURCES: NewsSource[] = [
-  // Center / Least Biased
-  { id: "reuters", name: "Reuters", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://www.rss.app/feeds/tsMbVJnlxJQ5Cv1e.xml", description: "Global wire service known for factual, neutral reporting" },
-  { id: "ap", name: "Associated Press", country: "United States", countryCode: "US", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://rsshub.app/apnews/topics/world-news", description: "American wire service with global correspondents" },
-  { id: "france24", name: "France 24", country: "France", countryCode: "FR", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://www.france24.com/en/middle-east/rss", description: "French international news network" },
-  { id: "dw", name: "Deutsche Welle", country: "Germany", countryCode: "DE", bias: "center", factuality: "high", category: "center", rssUrl: "https://rss.dw.com/xml/rss-en-world", description: "German public international broadcaster" },
-  { id: "bbc", name: "BBC World Service", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "high", category: "center", rssUrl: "http://feeds.bbci.co.uk/news/world/middle_east/rss.xml", description: "British public broadcaster with extensive global coverage" },
-  { id: "nhk", name: "NHK World", country: "Japan", countryCode: "JP", bias: "center", factuality: "high", category: "center", description: "Japanese public broadcaster's international service" },
-  { id: "abc-au", name: "ABC News Australia", country: "Australia", countryCode: "AU", bias: "center", factuality: "high", category: "center", description: "Australian public broadcaster" },
-  { id: "swissinfo", name: "SwissInfo", country: "Switzerland", countryCode: "CH", bias: "center", factuality: "high", category: "center", description: "Swiss public broadcaster's international service" },
+  // Wire services & center / least biased
+  { id: "reuters", name: "Reuters", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://www.rss.app/feeds/tsMbVJnlxJQ5Cv1e.xml", description: "Global wire service known for fast, factual, neutral reporting" },
+  { id: "ap", name: "Associated Press", country: "United States", countryCode: "US", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://rsshub.app/apnews/topics/world-news", description: "American wire service with global correspondents; reliable baseline" },
+  { id: "bbc", name: "BBC News", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "high", category: "center", rssUrl: "http://feeds.bbci.co.uk/news/world/rss.xml", description: "British public broadcaster with broad international coverage and explainers" },
+
+  // Analytical / geopolitics
+  { id: "ft", name: "Financial Times", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "very-high", category: "center", description: "Geopolitics through an economic and markets lens (mostly paywalled)" },
+  { id: "economist", name: "The Economist", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "very-high", category: "center", rssUrl: "https://www.economist.com/international/rss.xml", description: "Analytical, big-picture geopolitical insight" },
+
+  // US legacy papers
+  { id: "nyt", name: "The New York Times", country: "United States", countryCode: "US", bias: "lean-left", factuality: "very-high", category: "center", rssUrl: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", description: "Deep reporting, investigative pieces, global bureaus" },
+  { id: "guardian", name: "The Guardian", country: "United Kingdom", countryCode: "GB", bias: "lean-left", factuality: "high", category: "center", rssUrl: "https://www.theguardian.com/world/rss", description: "Strong on human rights, climate, and global politics" },
 
   // Regional / Specialist
-  { id: "aljazeera", name: "Al Jazeera English", country: "Qatar", countryCode: "QA", bias: "lean-left", factuality: "high", category: "regional", rssUrl: "https://www.aljazeera.com/xml/rss/all.xml", description: "Qatari state-funded network, essential Middle East perspective" },
-  { id: "almonitor", name: "Al-Monitor", country: "United States", countryCode: "US", bias: "lean-left", factuality: "high", category: "regional", rssUrl: "https://www.al-monitor.com/rss", description: "US-based Middle East policy and security analysis" },
-  { id: "mee", name: "Middle East Eye", country: "United Kingdom", countryCode: "GB", bias: "lean-left", factuality: "high", category: "regional", description: "UK-based Middle East regional journalism" },
-  { id: "haaretz", name: "Haaretz", country: "Israel", countryCode: "IL", bias: "left", factuality: "high", category: "regional", description: "Israeli daily newspaper, liberal editorial stance" },
-  { id: "national-ae", name: "The National", country: "UAE", countryCode: "AE", bias: "lean-right", factuality: "high", category: "regional", description: "UAE state-affiliated, Gulf perspective" },
-  { id: "anadolu", name: "Anadolu Agency", country: "Turkey", countryCode: "TR", bias: "right", factuality: "medium", category: "regional", description: "Turkish state news agency" },
-  { id: "tehran-times", name: "Tehran Times", country: "Iran", countryCode: "IR", bias: "right", factuality: "low", category: "regional", description: "Iranian state-affiliated English daily — read critically" },
+  { id: "aljazeera", name: "Al Jazeera English", country: "Qatar", countryCode: "QA", bias: "lean-left", factuality: "high", category: "regional", rssUrl: "https://www.aljazeera.com/xml/rss/all.xml", description: "Strong Middle East and Global South perspective" },
 
-  // OSINT / Defense
-  { id: "bellingcat", name: "Bellingcat", country: "Netherlands", countryCode: "NL", bias: "lean-left", factuality: "very-high", category: "osint", rssUrl: "https://www.bellingcat.com/feed/", description: "Open source investigations collective" },
-  { id: "warzone", name: "The War Zone", country: "United States", countryCode: "US", bias: "center", factuality: "high", category: "osint", description: "Military and defense analysis" },
-  { id: "janes", name: "Janes", country: "United Kingdom", countryCode: "GB", bias: "center", factuality: "very-high", category: "osint", description: "Defense intelligence and analysis" },
-  { id: "liveuamap", name: "Liveuamap", country: "Ukraine", countryCode: "UA", bias: "center", factuality: "high", category: "osint", description: "Real-time conflict mapping platform" },
-  { id: "lwj", name: "Long War Journal", country: "United States", countryCode: "US", bias: "center", factuality: "high", category: "osint", rssUrl: "https://www.longwarjournal.org/feed", description: "Counterterrorism tracking and analysis" },
-  { id: "syria-direct", name: "Syria Direct", country: "United States", countryCode: "US", bias: "center", factuality: "high", category: "osint", description: "On-the-ground Syria reporting with local correspondents" },
+  // OSINT / Defense / Risk
+  { id: "stratfor", name: "Stratfor", country: "United States", countryCode: "US", bias: "center", factuality: "high", category: "osint", rssUrl: "https://worldview.stratfor.com/rss.xml", description: "OSINT-style forecasting and geopolitical risk analysis" },
+  { id: "bellingcat", name: "Bellingcat", country: "Netherlands", countryCode: "NL", bias: "lean-left", factuality: "very-high", category: "osint", rssUrl: "https://www.bellingcat.com/feed/", description: "Gold standard for open-source investigations" },
 ];
 
 export const BIAS_COLORS: Record<string, string> = {
@@ -55,19 +48,82 @@ export const BIAS_LABELS: Record<string, string> = {
   "right": "Right",
 };
 
-/** Hostnames allowed for GDELT filtering (admin panel seeds from this; max 10 for a tight default list). */
+/**
+ * Hostnames allowed for GDELT filtering. These are the ten outlets used as the default
+ * trusted source list per the product spec:
+ * Reuters, AP, Al Jazeera, BBC, FT, Economist, NYT, Guardian, Stratfor, Bellingcat.
+ * BBC is listed with both hostnames since GDELT sometimes tags articles under either.
+ */
 export const DEFAULT_TRUSTED_DOMAINS: string[] = [
   "reuters.com",
   "apnews.com",
-  "bbc.co.uk",
-  "bbc.com",
   "aljazeera.com",
-  "france24.com",
-  "dw.com",
-  "middleeasteye.net",
-  "haaretz.com",
+  "bbc.com",
+  "bbc.co.uk",
+  "ft.com",
+  "economist.com",
+  "nytimes.com",
+  "theguardian.com",
+  "worldview.stratfor.com",
+  "stratfor.com",
   "bellingcat.com",
 ];
+
+/** Monotonic version of DEFAULT_TRUSTED_DOMAINS; bump when the list changes so existing
+ *  localStorage configs auto-migrate on next load. */
+export const DEFAULT_DOMAINS_VERSION = 2;
+
+/**
+ * Hostnames whose articles are hard-paywalled or aggressively metered. When GDELT
+ * returns one of these we surface an extra "via web.archive.org" link next to the
+ * article so a reader can still open the piece.
+ *
+ * Kept generous: covers both outlets in our defaults (FT, Economist, NYT, Stratfor) and
+ * common ones a user might add themselves (WSJ, Bloomberg, WaPo, etc.).
+ */
+export const PAYWALLED_DOMAINS: string[] = [
+  "ft.com",
+  "economist.com",
+  "nytimes.com",
+  "wsj.com",
+  "bloomberg.com",
+  "newyorker.com",
+  "washingtonpost.com",
+  "foreignaffairs.com",
+  "foreignpolicy.com",
+  "stratfor.com",
+  "worldview.stratfor.com",
+  "theatlantic.com",
+  "theathletic.com",
+];
+
+/** Is the given article URL behind a paywall we know about? */
+export function isPaywalled(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return PAYWALLED_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Build a Wayback Machine URL for the given article. Wayback's pattern
+ * `https://web.archive.org/web/<url>` redirects to the latest captured snapshot,
+ * so we don't need to encode the URL or append a timestamp.
+ *
+ * Returns null for non-http(s) URLs or when the input is empty.
+ */
+export function buildArchiveUrl(articleUrl: string): string | null {
+  if (!articleUrl) return null;
+  try {
+    const parsed = new URL(articleUrl);
+    if (!["http:", "https:"].includes(parsed.protocol)) return null;
+  } catch {
+    return null;
+  }
+  return `https://web.archive.org/web/${articleUrl}`;
+}
 
 /** Default X handles for OSINT search (no @). OSINTDefender first per product requirement. */
 export const DEFAULT_X_HANDLES: string[] = [

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DEFAULT_TRUSTED_DOMAINS } from "@/lib/sources";
+import { DEFAULT_TRUSTED_DOMAINS, buildArchiveUrl, isPaywalled } from "@/lib/sources";
+import { scoreArticleForCountry } from "@/lib/articleSalience";
 
 const MAX_ARTICLES = 10;
 
@@ -25,13 +26,22 @@ function articleHostname(url: string): string | null {
 }
 
 export async function GET(req: NextRequest) {
-  const country = req.nextUrl.searchParams.get("country") || "iran";
+  const freeformQ = req.nextUrl.searchParams.get("q")?.trim() ?? null;
+  const countryRaw = req.nextUrl.searchParams.get("country") || "iran";
+  const country = countryRaw.charAt(0).toUpperCase() + countryRaw.slice(1);
   const domains = parseDomains(req.nextUrl.searchParams.get("domains"));
+  const primaryOnly = req.nextUrl.searchParams.get("primaryOnly") === "1";
 
   try {
+    // When the caller supplies `q`, we build a freeform GDELT query (used for naval
+    // assets that live in a region rather than a single country). Otherwise fall back
+    // to the country-centric query.
+    const gdeltQuery = freeformQ
+      ? `${freeformQ} sourcelang:eng`
+      : `${country} sourcelang:eng`;
     const gdeltUrl = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
-      country,
-    )}&mode=ArtList&maxrecords=50&format=json&sort=DateDesc`;
+      gdeltQuery,
+    )}&mode=ArtList&maxrecords=75&format=json&sort=DateDesc`;
 
     const response = await fetch(gdeltUrl, { next: { revalidate: 300 } });
 
@@ -57,6 +67,10 @@ export async function GET(req: NextRequest) {
       source: string;
       publishedAt: string;
       image?: string;
+      score: number;
+      primary: boolean;
+      paywalled: boolean;
+      archiveUrl: string | null;
     }> = [];
 
     for (const a of raw) {
@@ -65,6 +79,20 @@ export async function GET(req: NextRequest) {
       if (!host || !hostnameMatches(host, domains)) continue;
       if (seen.has(a.url)) continue;
       seen.add(a.url);
+
+      // Only apply country-salience scoring when the caller asked for a country.
+      // Freeform queries (e.g. "Strait of Hormuz OR Red Sea") skip scoring because
+      // article aliases aren't relevant to region-based searches.
+      let score = 0;
+      let primary = true;
+      if (!freeformQ) {
+        const scored = scoreArticleForCountry({ title: a.title }, country);
+        score = scored.score;
+        primary = scored.primary;
+        if (primaryOnly && !primary) continue;
+      }
+
+      const paywalled = isPaywalled(a.url);
       articles.push({
         id: a.url,
         title: a.title,
@@ -72,11 +100,26 @@ export async function GET(req: NextRequest) {
         source: a.source || a.domain || host,
         publishedAt: a.seendate,
         image: a.socialimage,
+        score,
+        primary,
+        paywalled,
+        archiveUrl: paywalled ? buildArchiveUrl(a.url) : null,
       });
       if (articles.length >= MAX_ARTICLES) break;
     }
 
-    return NextResponse.json({ articles, source: "gdelt", domainsUsed: domains.length });
+    if (!freeformQ) {
+      articles.sort((x, y) => y.score - x.score);
+    }
+
+    return NextResponse.json({
+      articles,
+      source: "gdelt",
+      domainsUsed: domains.length,
+      country: freeformQ ? null : country,
+      query: freeformQ,
+      primaryOnly,
+    });
   } catch {
     return NextResponse.json({ articles: [], source: "gdelt", error: "Failed to fetch news" });
   }

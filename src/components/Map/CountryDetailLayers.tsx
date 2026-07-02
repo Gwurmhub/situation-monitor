@@ -43,8 +43,6 @@ const CLICKABLE_LAYERS = [
   "naval-circle",
   "naval-glow",
   "conflict-events-circle",
-  "rocket-targets-core",
-  "rocket-targets-pulse",
   "city-circle",
 ];
 
@@ -67,7 +65,6 @@ export function CountryDetailLayers({
   const provinceBorderOpacity = themeIsAtlas ? 0.55 : 0.18;
   const militarySiteLabelColor = themeIsAtlas ? "#1f2937" : "#e0e0e8";
   const navalLabelColor = themeIsAtlas ? "#0b3a6b" : "#90caf9";
-  const rocketLabelColor = themeIsAtlas ? "#7f1d1d" : "#fca5a5";
   const conflictLabelColor = themeIsAtlas ? "#7c2d12" : "#ffab91";
   const labelHaloDark = themeIsAtlas ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.85)";
   const { current: mapInstance } = useMap();
@@ -91,27 +88,6 @@ export function CountryDetailLayers({
       .then((d) => setAdminData(d as GeoJSON.FeatureCollection))
       .catch(() => setAdminData(null));
   }, [country]);
-
-  const rocketArrowheads = useMemo(() => {
-    if (!data?.rocketArcs) return null;
-    const features: GeoJSON.Feature[] = [];
-    for (const feature of data.rocketArcs.features) {
-      const coords = (feature.geometry as GeoJSON.LineString).coordinates;
-      if (!coords || coords.length < 3) continue;
-      const intervals = [Math.floor(coords.length * 0.5), Math.floor(coords.length * 0.8)];
-      for (const idx of intervals) {
-        const prev = coords[Math.max(0, idx - 1)];
-        const curr = coords[idx];
-        const bearing = Math.atan2(curr[0] - prev[0], curr[1] - prev[1]) * (180 / Math.PI);
-        features.push({
-          type: "Feature",
-          properties: { bearing },
-          geometry: { type: "Point", coordinates: curr },
-        });
-      }
-    }
-    return { type: "FeatureCollection" as const, features };
-  }, [data]);
 
   const processedControlZones = useMemo(() => {
     if (!data?.controlZones) return null;
@@ -473,86 +449,6 @@ export function CountryDetailLayers({
             }}
             paint={{
               "text-color": navalLabelColor,
-              "text-halo-color": labelHaloDark,
-              "text-halo-width": 2,
-            }}
-          />
-        </Source>
-      )}
-
-      {/* Rocket Attack Arcs - RED bendy arrows */}
-      {layers.rocketAttacks && data.rocketArcs && (
-        <Source id="rocket-arcs" type="geojson" data={data.rocketArcs}>
-          <Layer
-            id="rocket-arcs-glow"
-            type="line"
-            paint={{
-              "line-color": "#cc0000",
-              "line-width": 8,
-              "line-opacity": 0.15,
-              "line-blur": 4,
-            }}
-          />
-          <Layer
-            id="rocket-arcs-line"
-            type="line"
-            paint={{
-              "line-color": "#ee0000",
-              "line-width": 2.5,
-              "line-opacity": 0.85,
-            }}
-          />
-        </Source>
-      )}
-      {layers.rocketAttacks && rocketArrowheads && (
-        <Source id="rocket-arrowheads" type="geojson" data={rocketArrowheads}>
-          <Layer
-            id="rocket-arrowhead-symbol"
-            type="symbol"
-            layout={{
-              "icon-image": "rocket-arrow",
-              "icon-size": 0.7,
-              "icon-rotate": ["get", "bearing"],
-              "icon-rotation-alignment": "map",
-              "icon-allow-overlap": true,
-            }}
-          />
-        </Source>
-      )}
-
-      {layers.rocketAttacks && data.rocketTargets && (
-        <Source id="rocket-targets" type="geojson" data={data.rocketTargets}>
-          <Layer
-            id="rocket-targets-pulse"
-            type="circle"
-            paint={{
-              "circle-radius": 18,
-              "circle-color": "#ee0000",
-              "circle-opacity": 0.1,
-              "circle-stroke-width": 0,
-            }}
-          />
-          <Layer
-            id="rocket-targets-core"
-            type="symbol"
-            layout={{
-              "icon-image": "rocket",
-              "icon-size": 0.9,
-              "icon-allow-overlap": true,
-            }}
-          />
-          <Layer
-            id="rocket-targets-label"
-            type="symbol"
-            layout={{
-              "text-field": ["get", "name"],
-              "text-size": 11,
-              "text-font": ["Noto Sans Regular"],
-              "text-offset": [0, 2.0],
-              "text-anchor": "top",
-            }}
-            paint={{
-              "text-color": rocketLabelColor,
               "text-halo-color": labelHaloDark,
               "text-halo-width": 2,
             }}

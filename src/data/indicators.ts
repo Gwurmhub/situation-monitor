@@ -49,14 +49,67 @@ export const INDICATOR_ORDER: IndicatorId[] = [
   "cyber",
 ];
 
+export type SubTrend = "up" | "down" | "flat";
+
+export interface IWSubIndicatorCitation {
+  id: string;
+  label: string;
+  sourceDomain?: string;
+}
+
+export interface IWSubIndicator {
+  /** 0–100 composite score. Not a probability — just a bounded magnitude. */
+  score: number;
+  trend: SubTrend;
+  notes: string;
+  citations: IWSubIndicatorCitation[];
+}
+
+export interface IWSubIndicators {
+  military: IWSubIndicator;
+  economic: IWSubIndicator;
+  diplomatic: IWSubIndicator;
+  information: IWSubIndicator;
+}
+
 export interface CountryIW {
   country: string;
   overall: IndicatorStatus;
   summary: string;
   indicators: Indicator[];
+  /** Four sub-dimensional analyst scores. Rendered in the I&W drill-down dossier. */
+  subIndicators?: IWSubIndicators;
+  /** 30 daily composite scores (oldest → newest). Rendered as a sparkline. */
+  trend30d?: number[];
 }
 
 const TODAY = "2026-03-30";
+
+/**
+ * Deterministic pseudo-random generator from a seed — used so mock trend arrays are
+ * stable across renders and git diffs rather than changing on every page load.
+ * xorshift32 is fine for this.
+ */
+function seededSeries(seed: number, baseline: number, amplitude: number): number[] {
+  let s = seed >>> 0;
+  const next = () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17; s >>>= 0;
+    s ^= s << 5; s >>>= 0;
+    return s / 0xffffffff;
+  };
+  const out: number[] = [];
+  let prev = baseline;
+  for (let i = 0; i < 30; i++) {
+    const drift = (next() - 0.5) * amplitude * 0.25;
+    prev = Math.max(0, Math.min(100, prev + drift));
+    // Push the final week slightly toward the declared baseline so the sparkline
+    // visually supports the "current status" without being unrealistically flat.
+    if (i > 22) prev = prev * 0.85 + baseline * 0.15;
+    out.push(Math.round(prev));
+  }
+  return out;
+}
 
 export const COUNTRY_INDICATORS: CountryIW[] = [
   {
@@ -91,6 +144,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 78, trend: "up",
+        notes: "IRGC-N small-boat swarms and coastal missile batteries maintain above-baseline readiness.",
+        citations: [{ id: "iran-m-1", label: "CENTCOM situation reporting", sourceDomain: "centcom.mil" }],
+      },
+      economic: {
+        score: 62, trend: "flat",
+        notes: "Oil exports steady under existing sanctions regime; rial volatility contained for now.",
+        citations: [{ id: "iran-e-1", label: "IEA oil monitor", sourceDomain: "iea.org" }],
+      },
+      diplomatic: {
+        score: 70, trend: "up",
+        notes: "Harder public posture toward GCC states; continued warming with Russia + China.",
+        citations: [{ id: "iran-d-1", label: "MFA press conferences", sourceDomain: "mfa.gov.ir" }],
+      },
+      information: {
+        score: 55, trend: "down",
+        notes: "State-media tempo high, but reach contested; domestic VPN usage trending up.",
+        citations: [{ id: "iran-i-1", label: "IRNA / FARS output sampling" }],
+      },
+    },
+    trend30d: seededSeries(101, 74, 10),
   },
   {
     country: "Syria",
@@ -124,6 +200,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 58, trend: "flat",
+        notes: "HTS ground posture fragmented; residual ISIS activity in the Badia keeps attention east.",
+        citations: [{ id: "syria-m-1", label: "OIR assessments", sourceDomain: "defense.gov" }],
+      },
+      economic: {
+        score: 38, trend: "up",
+        notes: "Reconstruction outreach generating partial sanctions relief conversations.",
+        citations: [{ id: "syria-e-1", label: "UN OCHA reporting", sourceDomain: "ocha.un.org" }],
+      },
+      diplomatic: {
+        score: 50, trend: "up",
+        notes: "Damascus engaging regional actors; Gulf states resuming limited channels.",
+        citations: [{ id: "syria-d-1", label: "Arab League statements" }],
+      },
+      information: {
+        score: 35, trend: "flat",
+        notes: "Degraded state media; HTS-affiliated channels moderate but consolidating.",
+        citations: [{ id: "syria-i-1", label: "Open-source monitoring" }],
+      },
+    },
+    trend30d: seededSeries(202, 52, 8),
   },
   {
     country: "Iraq",
@@ -157,6 +256,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 60, trend: "flat",
+        notes: "ISF steady, PMF factional movements around the Syria border warrant monitoring.",
+        citations: [{ id: "iraq-m-1", label: "ISW Iraq update", sourceDomain: "understandingwar.org" }],
+      },
+      economic: {
+        score: 55, trend: "flat",
+        notes: "Budget pressures from oil-revenue variability; currency controls functional.",
+        citations: [{ id: "iraq-e-1", label: "IMF Article IV commentary", sourceDomain: "imf.org" }],
+      },
+      diplomatic: {
+        score: 62, trend: "up",
+        notes: "Parliament pressing US force-posture timeline; Baghdad balancing Iran + US messaging.",
+        citations: [{ id: "iraq-d-1", label: "Prime minister readouts" }],
+      },
+      information: {
+        score: 48, trend: "flat",
+        notes: "Mixed media environment; coordinated inauthentic behavior reports stable.",
+        citations: [{ id: "iraq-i-1", label: "Stanford / Graphika reports" }],
+      },
+    },
+    trend30d: seededSeries(303, 56, 6),
   },
   {
     country: "Yemen",
@@ -190,6 +312,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 82, trend: "up",
+        notes: "Sustained ASBM, LACM, and USV strikes on Red Sea traffic; launch cycle not degraded.",
+        citations: [{ id: "yemen-m-1", label: "UKMTO advisories", sourceDomain: "ukmto.org" }],
+      },
+      economic: {
+        score: 30, trend: "down",
+        notes: "Currency split, fuel shortages, humanitarian collapse continues.",
+        citations: [{ id: "yemen-e-1", label: "OCHA Yemen dashboard", sourceDomain: "ocha.un.org" }],
+      },
+      diplomatic: {
+        score: 75, trend: "up",
+        notes: "Explicit rhetoric threatening expanded anti-Israel / anti-US operations.",
+        citations: [{ id: "yemen-d-1", label: "Ansar Allah media" }],
+      },
+      information: {
+        score: 68, trend: "up",
+        notes: "Telegram + X channels push launch footage within hours; narrative uptake strong regionally.",
+        citations: [{ id: "yemen-i-1", label: "Open-source channel monitoring" }],
+      },
+    },
+    trend30d: seededSeries(404, 78, 9),
   },
   {
     country: "Lebanon",
@@ -223,6 +368,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 72, trend: "up",
+        notes: "Radwan Unit redeployments continue; rocket and UAV inventory visibly reconstituted.",
+        citations: [{ id: "leb-m-1", label: "IDF spokesperson readouts", sourceDomain: "idf.il" }],
+      },
+      economic: {
+        score: 28, trend: "down",
+        notes: "Currency collapse, capital controls, and IMF stalemate persist.",
+        citations: [{ id: "leb-e-1", label: "Banque du Liban data" }],
+      },
+      diplomatic: {
+        score: 58, trend: "flat",
+        notes: "Qassem holds existing posture; cabinet formation remains paralyzed.",
+        citations: [{ id: "leb-d-1", label: "An-Nahar / L'Orient coverage" }],
+      },
+      information: {
+        score: 50, trend: "flat",
+        notes: "Al-Manar output steady; local opposition channels modestly resurgent.",
+        citations: [{ id: "leb-i-1", label: "Media landscape sampling" }],
+      },
+    },
+    trend30d: seededSeries(505, 70, 7),
   },
   {
     country: "Israel",
@@ -256,6 +424,29 @@ export const COUNTRY_INDICATORS: CountryIW[] = [
         updated: TODAY,
       },
     ],
+    subIndicators: {
+      military: {
+        score: 68, trend: "up",
+        notes: "Multi-front operational tempo sustained; reservist rotations above baseline.",
+        citations: [{ id: "isr-m-1", label: "IDF press briefings", sourceDomain: "idf.il" }],
+      },
+      economic: {
+        score: 55, trend: "down",
+        notes: "Tourism and tech sectors pressured; defense spending share up sharply.",
+        citations: [{ id: "isr-e-1", label: "Bank of Israel analytical report", sourceDomain: "boi.org.il" }],
+      },
+      diplomatic: {
+        score: 64, trend: "flat",
+        notes: "Cabinet signaling willingness to act pre-emptively against Iranian program.",
+        citations: [{ id: "isr-d-1", label: "PMO statements" }],
+      },
+      information: {
+        score: 62, trend: "up",
+        notes: "Public diplomacy emphasizing hostage and civilian framing; contested on global platforms.",
+        citations: [{ id: "isr-i-1", label: "Platform content sampling" }],
+      },
+    },
+    trend30d: seededSeries(606, 62, 8),
   },
 ];
 

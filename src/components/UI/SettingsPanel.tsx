@@ -1,10 +1,14 @@
 "use client";
 
-import { Settings, Map, Eye, ChevronRight } from "lucide-react";
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 
 export type MapTheme = "atlas" | "satellite";
 
+/**
+ * Full runtime settings shape. Most fields are fixed defaults now — the Settings panel
+ * surfaces only the three toggles that actually earn their keep. The rest are retained
+ * so internal consumers (WorldMap, label layers, etc.) keep working unchanged.
+ */
 export interface MapSettings {
   theme: MapTheme;
   showCountryNames: boolean;
@@ -12,6 +16,10 @@ export interface MapSettings {
   showBorders: boolean;
   showCountryFlags: boolean;
   showGraticule: boolean;
+  /** When true, unlocks the admin annotation system (toolbar, inspector, layers). */
+  adminMode: boolean;
+  /** Disable non-essential animations / transitions for accessibility. */
+  reduceMotion: boolean;
 }
 
 const DEFAULT_SETTINGS: MapSettings = {
@@ -21,27 +29,47 @@ const DEFAULT_SETTINGS: MapSettings = {
   showBorders: true,
   showCountryFlags: false,
   showGraticule: true,
+  adminMode: false,
+  reduceMotion: false,
 };
 
-/** Coerce any legacy stored theme value ("dark-intel", "realistic") into a currently supported one. */
 function normalizeTheme(v: unknown): MapTheme {
   if (v === "satellite") return "satellite";
   return "atlas";
 }
 
+/**
+ * Admin mode is now an environment-flag-only feature. Set
+ * `NEXT_PUBLIC_ADMIN_MODE=1` to expose the annotation toolbar / inspector /
+ * layers panel; any other value (including unset) keeps the surface read-only.
+ *
+ * NEXT_PUBLIC_* variables are inlined at build time, so this works in both
+ * SSR and client code without reaching localStorage. The in-UI toggle that
+ * used to live in the Settings panel has been removed accordingly.
+ */
+function isAdminEnvFlag(): boolean {
+  const v = process.env.NEXT_PUBLIC_ADMIN_MODE;
+  return v === "1" || v === "true" || v === "yes";
+}
+
 function loadSettings(): MapSettings {
-  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  const adminMode = isAdminEnvFlag();
+  if (typeof window === "undefined") {
+    return { ...DEFAULT_SETTINGS, adminMode };
+  }
   try {
     const saved = localStorage.getItem("sitmon-settings");
-    if (!saved) return DEFAULT_SETTINGS;
+    if (!saved) return { ...DEFAULT_SETTINGS, adminMode };
     const parsed = JSON.parse(saved) as Partial<MapSettings> & { theme?: unknown };
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
       theme: normalizeTheme(parsed.theme),
+      // Always derived from the env flag — never persisted from localStorage.
+      adminMode,
     };
   } catch {
-    return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, adminMode };
   }
 }
 
@@ -50,182 +78,95 @@ interface SettingsPanelProps {
   onSettingsChange: (settings: MapSettings) => void;
 }
 
-interface ToggleProps {
+interface ToggleRowProps {
   label: string;
+  description?: string;
   active: boolean;
   onToggle: () => void;
+  disabled?: boolean;
 }
 
-function Toggle({ label, active, onToggle }: ToggleProps) {
+function ToggleRow({ label, description, active, onToggle, disabled }: ToggleRowProps) {
   return (
-    <div className="flex items-center justify-between py-2.5">
-      <span className={`text-sm transition-colors duration-200 ${active ? "text-zinc-200" : "text-zinc-500"}`}>
-        {label}
-      </span>
+    <div className="flex items-start justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <div
+          className={`text-sm ${
+            disabled ? "text-zinc-600" : active ? "text-zinc-100" : "text-zinc-300"
+          }`}
+        >
+          {label}
+        </div>
+        {description && (
+          <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+            {description}
+          </div>
+        )}
+      </div>
       <button
         onClick={onToggle}
-        className={`toggle-switch ${active ? "active" : ""}`}
+        disabled={disabled}
+        className={`toggle-switch shrink-0 ${active ? "active" : ""} ${
+          disabled ? "opacity-40 cursor-not-allowed" : ""
+        }`}
         role="switch"
         aria-checked={active}
+        aria-label={label}
       />
     </div>
   );
 }
 
-interface ThemeCardProps {
-  name: string;
-  active: boolean;
-  onClick: () => void;
-  colors: string[];
-}
-
-function ThemeCard({ name, active, onClick, colors }: ThemeCardProps) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all duration-200
-        ${active
-          ? "border-white/20 bg-white/5"
-          : "border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10"
-        }`}
-    >
-      <div className="flex gap-1">
-        {colors.map((c, i) => (
-          <span key={i} className="w-4 h-4 rounded-full" style={{ backgroundColor: c }} />
-        ))}
-      </div>
-      <span className={`text-xs font-medium ${active ? "text-white" : "text-zinc-500"}`}>
-        {name}
-      </span>
-    </button>
-  );
-}
-
-export function SettingsButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="fixed top-5 right-[120px] z-50 flex items-center justify-center w-10 h-10 glass-panel-sm
-        text-zinc-400 hover:text-white transition-all duration-300
-        hover:border-white/15 active:scale-95"
-      aria-label="Settings"
-    >
-      <Settings size={18} strokeWidth={2} />
-    </button>
-  );
-}
-
 export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps) {
-  const [section, setSection] = useState<"main" | "theme" | "display">("main");
-
   const update = useCallback(
     (partial: Partial<MapSettings>) => {
       const next = { ...settings, ...partial };
       onSettingsChange(next);
-      try { localStorage.setItem("sitmon-settings", JSON.stringify(next)); } catch { /* ignore */ }
+      try {
+        localStorage.setItem("sitmon-settings", JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
     },
-    [settings, onSettingsChange]
+    [settings, onSettingsChange],
   );
 
-  if (section !== "main") {
-    return (
-      <div className="fixed top-16 right-5 z-40 w-72 glass-panel p-5 animate-fade-in">
-        <button
-          onClick={() => setSection("main")}
-          className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-4"
-        >
-          <ChevronRight size={14} className="rotate-180" />
-          <span className="text-xs font-medium uppercase tracking-wider">Back</span>
-        </button>
-
-        {section === "theme" && (
-          <>
-            <h3 className="text-sm font-semibold text-zinc-200 mb-3">Map Theme</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <ThemeCard
-                name="Atlas"
-                active={settings.theme === "atlas"}
-                onClick={() => update({ theme: "atlas" })}
-                colors={["#e7ecf1", "#c2a97a", "#a8b7c9"]}
-              />
-              <ThemeCard
-                name="Satellite"
-                active={settings.theme === "satellite"}
-                onClick={() => update({ theme: "satellite" })}
-                colors={["#1a3a1a", "#2a5a8a", "#8a6a3a"]}
-              />
-            </div>
-          </>
-        )}
-
-        {section === "display" && (
-          <>
-            <h3 className="text-sm font-semibold text-zinc-200 mb-1">Display Options</h3>
-            <Toggle
-              label="Country Names"
-              active={settings.showCountryNames}
-              onToggle={() => update({ showCountryNames: !settings.showCountryNames })}
-            />
-            <Toggle
-              label="Capital Cities"
-              active={settings.showCapitalCities}
-              onToggle={() => update({ showCapitalCities: !settings.showCapitalCities })}
-            />
-            <Toggle
-              label="Country Borders"
-              active={settings.showBorders}
-              onToggle={() => update({ showBorders: !settings.showBorders })}
-            />
-            <Toggle
-              label="Country Flags"
-              active={settings.showCountryFlags}
-              onToggle={() => update({ showCountryFlags: !settings.showCountryFlags })}
-            />
-            <Toggle
-              label="Graticule (lat/lon grid)"
-              active={settings.showGraticule}
-              onToggle={() => update({ showGraticule: !settings.showGraticule })}
-            />
-          </>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div className="fixed top-16 right-5 z-40 w-72 glass-panel p-5 animate-fade-in">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-zinc-200 uppercase tracking-wider">Settings</h2>
+    <div className="fixed top-[60px] right-5 z-40 w-80 glass-panel p-5 animate-fade-in">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-[11px] font-semibold text-zinc-300 uppercase tracking-[0.14em]">
+          Settings
+        </h2>
       </div>
 
-      <div className="space-y-1">
-        <button
-          onClick={() => setSection("theme")}
-          className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group"
-        >
-          <div className="flex items-center gap-3">
-            <Map size={16} className="text-zinc-500 group-hover:text-zinc-300 transition-colors" />
-            <div className="text-left">
-              <div className="text-sm text-zinc-300 group-hover:text-white transition-colors">Map Theme</div>
-              <div className="text-[11px] text-zinc-600 capitalize">{settings.theme}</div>
-            </div>
-          </div>
-          <ChevronRight size={14} className="text-zinc-600" />
-        </button>
+      <div className="divide-y divide-white/[0.05]">
+        <ToggleRow
+          label="Reduce motion"
+          description="Suppress non-essential transitions and flies for accessibility."
+          active={settings.reduceMotion}
+          onToggle={() => update({ reduceMotion: !settings.reduceMotion })}
+        />
+        <ToggleRow
+          label="Reserved"
+          description="Placeholder — a future preference will live here."
+          active={false}
+          onToggle={() => {}}
+          disabled
+        />
+      </div>
 
-        <button
-          onClick={() => setSection("display")}
-          className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group"
-        >
-          <div className="flex items-center gap-3">
-            <Eye size={16} className="text-zinc-500 group-hover:text-zinc-300 transition-colors" />
-            <div className="text-left">
-              <div className="text-sm text-zinc-300 group-hover:text-white transition-colors">Display</div>
-              <div className="text-[11px] text-zinc-600">Names, flags, cities, grid</div>
-            </div>
-          </div>
-          <ChevronRight size={14} className="text-zinc-600" />
-        </button>
+      <div className="mt-4 pt-3 border-t border-white/[0.05] space-y-2">
+        <p className="text-[10px] text-zinc-500 leading-relaxed tracking-wide">
+          Map theme: <span className="text-zinc-300">{settings.theme}</span>. Toggle
+          with <kbd className="px-1 py-0.5 bg-white/[0.06] rounded text-[10px]">Alt</kbd>
+          {" + "}
+          <kbd className="px-1 py-0.5 bg-white/[0.06] rounded text-[10px]">M</kbd>.
+        </p>
+        {settings.adminMode && (
+          <p className="text-[10px] text-amber-400/80 leading-relaxed tracking-wide">
+            Admin mode is on (NEXT_PUBLIC_ADMIN_MODE).
+          </p>
+        )}
       </div>
     </div>
   );

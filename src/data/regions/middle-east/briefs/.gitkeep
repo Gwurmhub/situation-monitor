@@ -1,0 +1,7 @@
+# Drop `${country-slug}.md` files here to override the LLM-drafted "At a glance"
+# summary for a given country. For example:
+#
+#   src/data/regions/middle-east/briefs/iran.md
+#
+# The file's text is served verbatim in Section 1 of the Country Dossier and
+# removes the `DRAFT · ANALYST PENDING` chip for that country.

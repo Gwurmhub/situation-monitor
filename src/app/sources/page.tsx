@@ -10,6 +10,7 @@ import {
   defaultSourcesConfig,
 } from "@/lib/sourcesConfig";
 import { DEFAULT_X_HANDLES, DEFAULT_TRUSTED_DOMAINS } from "@/lib/sources";
+import { loadSettings } from "@/components/UI/SettingsPanel";
 
 type Tab = "news" | "x" | "about";
 
@@ -32,12 +33,19 @@ function SourcesPageInner() {
   const [newHandle, setNewHandle] = useState("");
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [xTokenConfigured, setXTokenConfigured] = useState<boolean | null>(null);
+  const [adminMode, setAdminMode] = useState(false);
 
   useEffect(() => {
     const c = loadSourcesConfig();
     setDomains([...c.domains]);
     setHandles([...c.xHandles]);
+    setAdminMode(loadSettings().adminMode);
   }, []);
+
+  // Reader view can't land on the hidden X tab; bounce to News if it tries to.
+  useEffect(() => {
+    if (!adminMode && tab === "x") setTab("news");
+  }, [adminMode, tab]);
 
   useEffect(() => {
     if (highlight) setTab("news");
@@ -90,7 +98,12 @@ function SourcesPageInner() {
   };
 
   const persist = () => {
-    saveSourcesConfig({ domains, xHandles: handles });
+    const current = loadSourcesConfig();
+    saveSourcesConfig({
+      ...current,
+      domains,
+      xHandles: handles,
+    });
     setSavedAt(Date.now());
     setTimeout(() => setSavedAt(null), 2500);
   };
@@ -149,9 +162,11 @@ function SourcesPageInner() {
           <TabBtn active={tab === "news"} onClick={() => setTab("news")}>
             News domains <span className="ml-1.5 text-[11px] text-zinc-500">({domainCount})</span>
           </TabBtn>
-          <TabBtn active={tab === "x"} onClick={() => setTab("x")}>
-            X / OSINT accounts <span className="ml-1.5 text-[11px] text-zinc-500">({handleCount})</span>
-          </TabBtn>
+          {adminMode && (
+            <TabBtn active={tab === "x"} onClick={() => setTab("x")}>
+              X / OSINT accounts <span className="ml-1.5 text-[11px] text-zinc-500">({handleCount})</span>
+            </TabBtn>
+          )}
           <TabBtn active={tab === "about"} onClick={() => setTab("about")}>
             How this works
           </TabBtn>

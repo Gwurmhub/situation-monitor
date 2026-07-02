@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <g fill="#475569" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Fuselage (nose points up) -->
+    <path d="M32 4 L36 20 L36 42 L32 50 L28 42 L28 20 Z" />
+    <!-- Main wings -->
+    <path d="M4 36 L28 28 L28 36 L6 44 Z" />
+    <path d="M60 36 L36 28 L36 36 L58 44 Z" />
+    <!-- Tailplanes -->
+    <path d="M20 46 L28 42 L28 48 L22 50 Z" />
+    <path d="M44 46 L36 42 L36 48 L42 50 Z" />
+    <!-- Cockpit canopy -->
+    <path d="M30 12 L34 12 L35 22 L29 22 Z" fill="#94a3b8" />
+    <!-- Exhaust -->
+    <rect x="30" y="50" width="4" height="4" fill="#ef4444" stroke="none" />
+  </g>
+</svg>

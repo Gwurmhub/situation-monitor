@@ -8,8 +8,6 @@ import Map, {
   MapMouseEvent,
 } from "react-map-gl/maplibre";
 import { ScaleControl } from "maplibre-gl";
-import Link from "next/link";
-import { Settings2 } from "lucide-react";
 import {
   ATLAS_STYLE,
   SATELLITE_STYLE,
@@ -22,21 +20,33 @@ import {
 } from "@/lib/mapStyle";
 import type { CountryColors } from "@/lib/mapStyle";
 import { LayerVisibility, ActiveView } from "@/lib/types";
-import { MenuButton } from "@/components/UI/MenuButton";
-import { LayerMenu } from "@/components/UI/LayerMenu";
 import { Legend } from "@/components/UI/Legend";
 import { InfoCard } from "@/components/UI/InfoCard";
-import { BackButton } from "@/components/UI/BackButton";
 import { CountryDetailLayers } from "@/components/Map/CountryDetailLayers";
-import { SubmitIntel } from "@/components/UI/SubmitIntel";
-import { SettingsButton, SettingsPanel, loadSettings } from "@/components/UI/SettingsPanel";
+import { SettingsPanel, loadSettings } from "@/components/UI/SettingsPanel";
 import type { MapSettings } from "@/components/UI/SettingsPanel";
-import { DrawToolbar } from "@/components/UI/DrawToolbar";
-import { NewsFeed } from "@/components/UI/NewsFeed";
 import { FactionDossier } from "@/components/UI/FactionDossier";
-import { TitleCard } from "@/components/UI/TitleCard";
-import { CompassRose } from "@/components/UI/CompassRose";
-import { IWButton, IWPanel } from "@/components/UI/IWPanel";
+import { CountryDossier } from "@/components/UI/CountryDossier";
+import { StorylineDossier } from "@/components/UI/StorylineDossier";
+import { AppTopBar } from "@/components/UI/AppTopBar";
+import {
+  AnnotationsLayer,
+  ANNOTATION_CLICKABLE_LAYERS,
+} from "@/components/Map/AnnotationsLayer";
+import { AdminToolbar } from "@/components/UI/AdminToolbar";
+import { ToolStatusPill } from "@/components/UI/ToolStatusPill";
+import { Inspector } from "@/components/UI/Inspector";
+import { LayersPanel } from "@/components/UI/LayersPanel";
+import { MeasureLayer } from "@/components/Map/MeasureLayer";
+import { haversineKm, bearingDeg, pathLengthKm, formatDistance, formatBearing } from "@/lib/geo";
+import { annotationsStore, newId } from "@/lib/annotationsStore";
+import type {
+  Annotation,
+  LineAnnotation,
+  PaletteTool,
+  PointAnnotation,
+  TerritoryAnnotation,
+} from "@/types/annotations";
 import { matchFactionByZone } from "@/data/factionIntel";
 import { COUNTRY_INDICATORS, STATUS_COLORS } from "@/data/indicators";
 import type { FactionIntel } from "@/data/factionIntel";
@@ -63,23 +73,47 @@ export default function WorldMap() {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
   const [hoveredFeatureId, setHoveredFeatureId] = useState<number | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [iwOpen, setIwOpen] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<Record<string, unknown> | null>(null);
   const [mapSettings, setMapSettings] = useState<MapSettings>(loadSettings);
-  const [drawMode, setDrawMode] = useState(false);
+  const [layersPanelOpen, setLayersPanelOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<PaletteTool>({ kind: "none" });
+  const [draftCoords, setDraftCoords] = useState<[number, number][]>([]);
+  const [hoverCoord, setHoverCoord] = useState<[number, number] | null>(null);
+  const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [measurePoints, setMeasurePoints] = useState<[number, number][]>([]);
   const [factionDossier, setFactionDossier] = useState<FactionIntel | null>(null);
+  /**
+   * Routes the right-docked dossier panel. When `null`, no panel is shown.
+   * Country and storyline targets swap cleanly: opening one closes the other.
+   * The map's own state (`selectedCountry`, `activeView`) continues to drive
+   * the country zoom and label filtering so storyline panels can hover over
+   * the world view without re-zooming.
+   */
+  type DossierTarget =
+    | { kind: "country"; country: string }
+    | { kind: "storyline"; id: string }
+    | null;
+  const [dossierTarget, setDossierTarget] = useState<DossierTarget>(null);
   const [layers, setLayers] = useState<LayerVisibility>({
     controlZones: true,
     conflictEvents: true,
     militarySites: true,
     navalPositions: true,
-    flightPaths: false,
     news: false,
-    rocketAttacks: true,
   });
+
+  // Subscribe to annotations store so lookups (for selection, focusing, snap hit-testing) are always fresh.
+  useEffect(() => annotationsStore.subscribe(setAnnotations), []);
+
+  // Disarming the measure tool (or switching to any other tool) clears its ephemeral state.
+  useEffect(() => {
+    if (activeTool.kind !== "measure") {
+      setMeasurePoints([]);
+    }
+  }, [activeTool.kind]);
 
   const graticuleData = useMemo(() => buildGraticule(10), []);
 
@@ -105,6 +139,29 @@ export default function WorldMap() {
     return { type: "FeatureCollection", features };
   }, [iwByCountry]);
 
+  // Right padding for fitBounds when the dossier is docked — it consumes the
+  // right ~60% of the viewport on wide screens, so the country must fit in the
+  // visible left sliver.
+  const dossierFitPadding = useCallback((): {
+    top: number;
+    bottom: number;
+    left: number;
+    right: number;
+  } => {
+    if (typeof window === "undefined") {
+      return { top: 60, bottom: 60, left: 60, right: 60 };
+    }
+    const w = window.innerWidth;
+    // Matches the dossier width: `min(60vw, 880px)`.
+    const dossierWidth = Math.min(w * 0.6, 880);
+    return {
+      top: 80,
+      bottom: 60,
+      left: 60,
+      right: dossierWidth + 40,
+    };
+  }, []);
+
   const handleCountryClick = useCallback(
     (e: MapMouseEvent) => {
       const features = e.features;
@@ -118,23 +175,236 @@ export default function WorldMap() {
         const bbox = COUNTRY_BBOXES[name];
         setSelectedCountry(name);
         setActiveView("country");
-        setMenuOpen(false);
         setInfoOpen(false);
+        setDossierTarget({ kind: "country", country: name });
 
         mapRef.current?.fitBounds(bbox, {
-          padding: 60,
+          padding: dossierFitPadding(),
           duration: 1500,
         });
       }
     },
-    []
+    [dossierFitPadding]
   );
+
+  /**
+   * Imperative country open used by inter-panel navigation (e.g. clicking
+   * a country chip inside a storyline dossier). Mirrors handleCountryClick
+   * but skips the MapMouseEvent feature lookup.
+   */
+  const openCountry = useCallback(
+    (name: string) => {
+      if (!ATLAS_ACTIVE_COUNTRIES[name] || !COUNTRY_BBOXES[name]) return;
+      setSelectedCountry(name);
+      setActiveView("country");
+      setInfoOpen(false);
+      setDossierTarget({ kind: "country", country: name });
+      mapRef.current?.fitBounds(COUNTRY_BBOXES[name], {
+        padding: dossierFitPadding(),
+        duration: 1500,
+      });
+    },
+    [dossierFitPadding],
+  );
+
+  /**
+   * Snap the given click point to the nearest stamp annotation if one is within
+   * ~24 screen pixels, otherwise return the coordinate as-is. Used for line endpoints.
+   * Returns { coord, snappedToId? } so line annotations can record which stamps their
+   * endpoints are attached to.
+   */
+  const snapToNearestStamp = useCallback(
+    (lngLat: [number, number]): { coord: [number, number]; snappedToId?: string } => {
+      const map = mapRef.current?.getMap();
+      if (!map) return { coord: lngLat };
+      const clickPx = map.project(lngLat);
+      const SNAP_RADIUS_PX = 24;
+      let best: { id: string; coord: [number, number]; distance: number } | null = null;
+      for (const a of annotations) {
+        if (a.kind !== "stamp") continue;
+        const sp = map.project(a.coord);
+        const dx = sp.x - clickPx.x;
+        const dy = sp.y - clickPx.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= SNAP_RADIUS_PX && (!best || d < best.distance)) {
+          best = { id: a.id, coord: a.coord, distance: d };
+        }
+      }
+      if (best) return { coord: best.coord, snappedToId: best.id };
+      return { coord: lngLat };
+    },
+    [annotations],
+  );
+
+  const commitLine = useCallback(
+    (style: "solid" | "dashed", coords: [number, number][]) => {
+      if (coords.length < 2) return;
+      const first = snapToNearestStamp(coords[0]);
+      const last = snapToNearestStamp(coords[coords.length - 1]);
+      const finalCoords = [...coords];
+      finalCoords[0] = first.coord;
+      finalCoords[finalCoords.length - 1] = last.coord;
+      const line: LineAnnotation = {
+        id: newId(),
+        createdAt: Date.now(),
+        z: 0,
+        kind: "line",
+        style,
+        color: style === "dashed" ? "#dc2626" : "#0f172a",
+        coords: finalCoords,
+        snapStartTo: first.snappedToId,
+        snapEndTo: last.snappedToId,
+      };
+      annotationsStore.add(line);
+    },
+    [snapToNearestStamp],
+  );
+
+  const commitTerritory = useCallback((coords: [number, number][]) => {
+    if (coords.length < 3) return;
+    const territory: TerritoryAnnotation = {
+      id: newId(),
+      createdAt: Date.now(),
+      z: 0,
+      kind: "territory",
+      // Empty name on purpose — the Inspector auto-focuses the name field
+      // with a "Name this zone" placeholder, so no default junk text sticks around.
+      name: "",
+      fillColor: "#d97706",
+      borderColor: "#7c2d12",
+      borderStyle: "dashed",
+      fillOpacity: 0.28,
+      coords,
+    };
+    annotationsStore.add(territory);
+    setSelectedAnnotationId(territory.id);
+  }, []);
+
+  const handleMapClick = useCallback(
+    (e: MapMouseEvent) => {
+      const lngLat: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+
+      // 1. Placement mode: stamp tool places immediately.
+      if (activeTool.kind === "stamp") {
+        const stamp: PointAnnotation = {
+          id: newId(),
+          createdAt: Date.now(),
+          z: 0,
+          kind: "stamp",
+          stamp: activeTool.stamp,
+          coord: lngLat,
+          rotation: 0,
+          scale: 1,
+        };
+        annotationsStore.add(stamp);
+        return;
+      }
+
+      // 2. Line tool: each click appends a vertex, with the first/last vertex optionally
+      //    snapping to the nearest placed stamp. Double-click / Enter finishes.
+      if (activeTool.kind === "line") {
+        const next = draftCoords.length === 0
+          ? snapToNearestStamp(lngLat).coord
+          : lngLat;
+        setDraftCoords([...draftCoords, next]);
+        return;
+      }
+
+      // 3. Territory tool: like a line, but the shape is closed on finish.
+      if (activeTool.kind === "territory") {
+        setDraftCoords([...draftCoords, lngLat]);
+        return;
+      }
+
+      // 4. Measure tool: each click appends a vertex. Distances compute live off the list.
+      if (activeTool.kind === "measure") {
+        setMeasurePoints((prev) => [...prev, lngLat]);
+        return;
+      }
+
+      // 5. Select mode (no armed tool): if the user clicked an existing annotation
+      //    and admin is on, open the inspector on it. Otherwise fall through to country click.
+      const annFeature = e.features?.find((f) =>
+        ANNOTATION_CLICKABLE_LAYERS.includes((f.layer as { id?: string } | undefined)?.id ?? ""),
+      );
+      if (annFeature && mapSettings.adminMode) {
+        const id = annFeature.properties?.id as string | undefined;
+        if (id) {
+          setSelectedAnnotationId(id);
+          return;
+        }
+      }
+
+      // 6. I&W badge click → route like a country click (opens the Country Dossier in Phase B).
+      const iwFeature = e.features?.find(
+        (f) => (f.layer as { id?: string } | undefined)?.id === "iw-badge",
+      );
+      if (iwFeature) {
+        const country = iwFeature.properties?.country as string | undefined;
+        if (country && ATLAS_ACTIVE_COUNTRIES[country] && COUNTRY_BBOXES[country]) {
+          setSelectedCountry(country);
+          setActiveView("country");
+          setInfoOpen(false);
+          setDossierTarget({ kind: "country", country });
+          mapRef.current?.fitBounds(COUNTRY_BBOXES[country], {
+            padding: dossierFitPadding(),
+            duration: 1500,
+          });
+          return;
+        }
+      }
+
+      handleCountryClick(e);
+    },
+    [activeTool, draftCoords, snapToNearestStamp, handleCountryClick, mapSettings.adminMode, dossierFitPadding],
+  );
+
+  const finishDraft = useCallback(() => {
+    if (activeTool.kind === "line") {
+      commitLine(activeTool.style, draftCoords);
+    } else if (activeTool.kind === "territory") {
+      commitTerritory(draftCoords);
+    }
+    setDraftCoords([]);
+    setActiveTool({ kind: "none" });
+    setHoverCoord(null);
+  }, [activeTool, draftCoords, commitLine, commitTerritory]);
+
+  const cancelDraft = useCallback(() => {
+    setDraftCoords([]);
+    setActiveTool({ kind: "none" });
+    setHoverCoord(null);
+  }, []);
+
+  // Keyboard: Enter finishes a line/territory, Escape cancels (or clears a measurement).
+  useEffect(() => {
+    const drawing = activeTool.kind === "line" || activeTool.kind === "territory";
+    const measuring = activeTool.kind === "measure";
+    if (!drawing && !measuring) return;
+    const handler = (e: KeyboardEvent) => {
+      if (drawing && e.key === "Enter") {
+        e.preventDefault();
+        finishDraft();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (measuring) {
+          setMeasurePoints([]);
+          setHoverCoord(null);
+        } else {
+          cancelDraft();
+        }
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [activeTool.kind, finishDraft, cancelDraft]);
 
   const handleBackToWorld = useCallback(() => {
     setActiveView("world");
     setSelectedCountry(null);
     setInfoOpen(false);
     setSelectedEntity(null);
+    setDossierTarget(null);
 
     mapRef.current?.flyTo({
       center: [INITIAL_VIEW.longitude, INITIAL_VIEW.latitude],
@@ -146,6 +416,16 @@ export default function WorldMap() {
   const handleMouseMove = useCallback((e: MapMouseEvent) => {
     const map = mapRef.current?.getMap();
     if (!map) return;
+
+    // When drawing or measuring, track the cursor's lng/lat so we can preview an
+    // elastic segment from the last committed vertex to the cursor.
+    if (
+      activeTool.kind === "line" ||
+      activeTool.kind === "territory" ||
+      activeTool.kind === "measure"
+    ) {
+      setHoverCoord([e.lngLat.lng, e.lngLat.lat]);
+    }
 
     if (hoveredFeatureId !== null) {
       map.setFeatureState(
@@ -168,7 +448,7 @@ export default function WorldMap() {
       setHoveredCountry(null);
       setHoveredFeatureId(null);
     }
-  }, [hoveredFeatureId]);
+  }, [hoveredFeatureId, activeTool.kind]);
 
   const handleMouseLeave = useCallback(() => {
     const map = mapRef.current?.getMap();
@@ -182,16 +462,12 @@ export default function WorldMap() {
     setHoveredFeatureId(null);
   }, [hoveredFeatureId]);
 
-  const toggleLayer = useCallback((key: keyof LayerVisibility) => {
-    setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
-  }, []);
-
   const loadMapIcons = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
     const icons = [
       "military", "airbase", "naval", "missile", "headquarters", "checkpoint", "carrier",
-      "rocket-arrow", "anchor", "rocket", "barracks",
+      "anchor", "barracks",
       ...FACTION_MAP_ICON_IDS,
     ];
     icons.forEach((name) => {
@@ -301,9 +577,7 @@ export default function WorldMap() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (iwOpen) {
-          setIwOpen(false);
-        } else if (factionDossier) {
+        if (factionDossier) {
           setFactionDossier(null);
         } else if (settingsOpen) {
           setSettingsOpen(false);
@@ -313,12 +587,69 @@ export default function WorldMap() {
         } else if (activeView === "country") {
           handleBackToWorld();
         }
-        setMenuOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeView, infoOpen, settingsOpen, iwOpen, factionDossier, handleBackToWorld]);
+  }, [activeView, infoOpen, settingsOpen, factionDossier, handleBackToWorld]);
+
+  // Alt+M toggles the map theme. The Settings panel no longer exposes a theme
+  // picker; the shortcut is the only way to switch atlas/satellite for now.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey) return;
+      if (e.key !== "m" && e.key !== "M") return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      e.preventDefault();
+      setMapSettings((prev) => {
+        const next = { ...prev, theme: prev.theme === "atlas" ? "satellite" as const : "atlas" as const };
+        try { localStorage.setItem("sitmon-settings", JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  /**
+   * Admin keyboard shortcuts for the annotation toolbar. Only active while admin mode
+   * is on. Skipped when focus is inside an input / textarea so we don't hijack typing.
+   */
+  useEffect(() => {
+    if (!mapSettings.adminMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "v" || e.key === "V") {
+        setActiveTool({ kind: "none" });
+        setDraftCoords([]);
+        setHoverCoord(null);
+      } else if (e.key === "L") {
+        // Shift+L → dashed line
+        setActiveTool({ kind: "line", style: "dashed" });
+        setDraftCoords([]);
+      } else if (e.key === "l") {
+        setActiveTool({ kind: "line", style: "solid" });
+        setDraftCoords([]);
+      } else if (e.key === "t" || e.key === "T") {
+        setActiveTool({ kind: "territory" });
+        setDraftCoords([]);
+      } else if (e.key === "m" || e.key === "M") {
+        setActiveTool({ kind: "measure" });
+        setDraftCoords([]);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedAnnotationId) {
+        annotationsStore.remove(selectedAnnotationId);
+        setSelectedAnnotationId(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mapSettings.adminMode, selectedAnnotationId]);
 
   const geojsonWithIds = countriesData
     ? ({
@@ -329,25 +660,119 @@ export default function WorldMap() {
       } as GeoJSON.FeatureCollection)
     : null;
 
-  const iwSelectCountry = (name: string) => {
-    if (!COUNTRY_BBOXES[name]) return;
-    setSelectedCountry(name);
-    setActiveView("country");
-    mapRef.current?.fitBounds(COUNTRY_BBOXES[name], { padding: 60, duration: 1200 });
-  };
+  /** GeoJSON feature representing the in-progress drawing — an elastic line or polygon
+   *  extending from the vertices the user has clicked so far, with an optional trailing
+   *  segment tracking the mouse cursor. Null when no draft is active. */
+  const draftFeature = useMemo<GeoJSON.Feature | null>(() => {
+    if (activeTool.kind !== "line" && activeTool.kind !== "territory") return null;
+    if (draftCoords.length === 0 && !hoverCoord) return null;
+    const trailing = hoverCoord && draftCoords.length > 0 ? [hoverCoord] : [];
+    if (activeTool.kind === "line") {
+      const coords = [...draftCoords, ...trailing];
+      if (coords.length < 2) return null;
+      return {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: coords },
+        properties: {},
+      };
+    }
+    // territory → polygon, closed with first vertex so the preview renders as a shape.
+    const ring = [...draftCoords, ...trailing];
+    if (ring.length < 3) {
+      return {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: ring },
+        properties: {},
+      };
+    }
+    return {
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] },
+      properties: {},
+    };
+  }, [activeTool.kind, draftCoords, hoverCoord]);
+
+  const selectedAnnotation = useMemo(
+    () => annotations.find((a) => a.id === selectedAnnotationId) ?? null,
+    [annotations, selectedAnnotationId],
+  );
+
+  /**
+   * Live distance / bearing readout for the Measure tool. Uses the hover position as
+   * the last vertex when it's set, so the user sees numbers update as they move the
+   * cursor before clicking.
+   */
+  const measureReadout = useMemo(() => {
+    if (activeTool.kind !== "measure") return null;
+    const effective =
+      hoverCoord && measurePoints.length > 0
+        ? [...measurePoints, hoverCoord]
+        : measurePoints;
+    if (effective.length < 2) return null;
+    const segStart = effective[effective.length - 2];
+    const segEnd = effective[effective.length - 1];
+    const seg = haversineKm(segStart, segEnd);
+    const total = pathLengthKm(effective);
+    const bearing = bearingDeg(segStart, segEnd);
+    // Only show total separately when it's meaningfully different from the segment.
+    const totalPart =
+      effective.length > 2 ? `  ·  TOTAL ${formatDistance(total)}` : "";
+    return `SEG ${formatDistance(seg)}${totalPart}  ·  ${formatBearing(bearing)}`;
+  }, [activeTool.kind, measurePoints, hoverCoord]);
+
+  const interactiveLayers = useMemo(
+    () => ["country-fill", "iw-badge", ...ANNOTATION_CLICKABLE_LAYERS],
+    [],
+  );
+
+  // Cursor shape: crosshair while a placement/drawing tool is active, so it's clear
+  // the next click will drop something on the map.
+  const mapCursor = useMemo(() => {
+    if (activeTool.kind !== "none") return "crosshair";
+    return hoveredCountry ? "pointer" : "grab";
+  }, [activeTool.kind, hoveredCountry]);
 
   return (
     <div className="relative h-full w-full">
+      <AppTopBar
+        activeView={activeView}
+        selectedCountry={selectedCountry}
+        settingsOpen={settingsOpen}
+        map={mapRef.current?.getMap() ?? null}
+        onBackToWorld={handleBackToWorld}
+        onOpenSettings={() => { setSettingsOpen((s) => !s); }}
+        onFlyTo={(center, zoom) => {
+          mapRef.current?.flyTo({ center, zoom, essential: true, duration: 1400 });
+        }}
+        getCurrentView={() => {
+          const map = mapRef.current?.getMap();
+          if (!map) {
+            return {
+              center: [INITIAL_VIEW.longitude, INITIAL_VIEW.latitude],
+              zoom: INITIAL_VIEW.zoom,
+            };
+          }
+          const c = map.getCenter();
+          return { center: [c.lng, c.lat], zoom: map.getZoom() };
+        }}
+      />
+      <div className="absolute inset-x-0 top-12 bottom-0">
       <Map
         ref={mapRef}
         initialViewState={INITIAL_VIEW}
         style={{ width: "100%", height: "100%" }}
         mapStyle={currentStyle}
-        interactiveLayerIds={["country-fill", "iw-badge"]}
-        onClick={handleCountryClick}
+        interactiveLayerIds={interactiveLayers}
+        onClick={handleMapClick}
+        onDblClick={(e) => {
+          if (activeTool.kind === "line" || activeTool.kind === "territory") {
+            e.preventDefault();
+            finishDraft();
+          }
+        }}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        cursor={hoveredCountry ? "pointer" : "grab"}
+        cursor={mapCursor}
         attributionControl={false}
         maxZoom={18}
         minZoom={1.5}
@@ -504,55 +929,22 @@ export default function WorldMap() {
             }}
           />
         )}
-      </Map>
 
-      {/* Cartographic title block and compass rose */}
-      <TitleCard selectedCountry={selectedCountry} />
-      <CompassRose map={mapRef.current?.getMap() ?? null} />
-
-      {activeView === "country" && (
-        <BackButton onClick={handleBackToWorld} countryName={selectedCountry} />
-      )}
-
-      {/* Top-bar controls */}
-      <SettingsButton
-        onClick={() => { setSettingsOpen(!settingsOpen); setMenuOpen(false); setIwOpen(false); }}
-      />
-      <IWButton onClick={() => { setIwOpen(true); setSettingsOpen(false); setMenuOpen(false); }} />
-
-      {activeView === "world" && (
-        <Link
-          href="/sources"
-          className="fixed top-5 left-5 z-50 flex items-center gap-2 px-3.5 py-2.5 glass-panel-sm
-            text-zinc-300 hover:text-white transition-all duration-300
-            hover:border-white/15 active:scale-95 select-none"
-          title="Manage news and X sources"
-        >
-          <Settings2 size={16} strokeWidth={2} />
-          <span className="text-sm font-medium">Sources</span>
-        </Link>
-      )}
-
-      <IWPanel
-        open={iwOpen}
-        onClose={() => setIwOpen(false)}
-        onSelectCountry={iwSelectCountry}
-      />
-
-      <MenuButton
-        isOpen={menuOpen}
-        onClick={() => { setMenuOpen(!menuOpen); setSettingsOpen(false); setIwOpen(false); }}
-        hasBadge={false}
-      />
-
-      {menuOpen && (
-        <LayerMenu
-          layers={layers}
-          onToggle={toggleLayer}
-          activeView={activeView}
-          onClose={() => setMenuOpen(false)}
+        {/* Map-annotation overlay: stored stamps/lines/territories + the in-progress draft. */}
+        <AnnotationsLayer
+          map={mapRef.current?.getMap() ?? null}
+          draftFeature={draftFeature}
         />
-      )}
+
+        {/* Ephemeral measure-tool overlay. Only renders geometry when the tool is armed. */}
+        {activeTool.kind === "measure" && (
+          <MeasureLayer
+            points={measurePoints}
+            hover={hoverCoord}
+          />
+        )}
+      </Map>
+      </div>
 
       {settingsOpen && (
         <SettingsPanel
@@ -582,35 +974,98 @@ export default function WorldMap() {
         />
       )}
 
-      <SubmitIntel />
+      {/* Right-docked dossier panel — routes between country and storyline targets. */}
+      {dossierTarget?.kind === "country" && (() => {
+        const row = COUNTRY_INDICATORS.find(
+          (c) => c.country === dossierTarget.country,
+        );
+        if (!row) return null;
+        return (
+          <CountryDossier
+            country={row}
+            onOpenFaction={(f) => setFactionDossier(f)}
+            onClose={handleBackToWorld}
+            onOpenStoryline={(id) => setDossierTarget({ kind: "storyline", id })}
+          />
+        );
+      })()}
 
-      {layers.news && activeView === "country" && selectedCountry && (
-        <div className="fixed top-20 left-5 z-40 w-[22rem] max-w-[min(22rem,calc(100vw-2.5rem))] max-h-[calc(100vh-120px)] overflow-y-auto glass-panel p-5 animate-fade-in">
-          <NewsFeed country={selectedCountry} />
-        </div>
+      {dossierTarget?.kind === "storyline" && (
+        <StorylineDossier
+          storylineId={dossierTarget.id}
+          onClose={() => {
+            // Closing a storyline returns to the underlying country dossier
+            // when the user opened it from one; otherwise drops back to world.
+            if (selectedCountry) {
+              setDossierTarget({ kind: "country", country: selectedCountry });
+            } else {
+              setDossierTarget(null);
+            }
+          }}
+          onOpenCountry={(name) => openCountry(name)}
+          onOpenFaction={(f) => setFactionDossier(f)}
+        />
       )}
 
-      {/* Draw toggle button */}
-      {!drawMode && (
-        <button
-          onClick={() => setDrawMode(true)}
-          className="fixed bottom-5 left-5 z-50 flex items-center gap-2 px-4 py-2.5 glass-panel-sm
-            text-zinc-300 hover:text-white transition-all duration-300
-            hover:border-white/15 hover:shadow-lg hover:shadow-black/20 active:scale-95"
-          title="Draw on map"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-            <path d="m15 5 4 4" />
-          </svg>
-          <span className="text-sm font-medium">Draw</span>
-        </button>
+      {/* Admin annotation system — only rendered when admin mode is on. */}
+      {mapSettings.adminMode && (
+        <>
+          <AdminToolbar
+            activeTool={activeTool}
+            onPickTool={(tool) => {
+              setDraftCoords([]);
+              setHoverCoord(null);
+              setActiveTool(tool);
+            }}
+            layersOpen={layersPanelOpen}
+            onToggleLayers={() => setLayersPanelOpen((o) => !o)}
+            shortcuts={{
+              select: "V",
+              line: "L",
+              lineDashed: "Shift+L",
+              territory: "T",
+              measure: "M",
+            }}
+          />
+
+          {layersPanelOpen && (
+            <LayersPanel
+              onClose={() => setLayersPanelOpen(false)}
+              selectedAnnotationId={selectedAnnotationId}
+              inspectorOpen={!!selectedAnnotation}
+              onFocusAnnotation={(id) => {
+                const item = annotations.find((a) => a.id === id);
+                if (!item) return;
+                const center =
+                  item.kind === "stamp"
+                    ? item.coord
+                    : (item.coords.reduce(
+                        (acc, c) => [acc[0] + c[0], acc[1] + c[1]],
+                        [0, 0] as [number, number],
+                      ).map((v) => v / item.coords.length) as [number, number]);
+                mapRef.current?.flyTo({ center, zoom: 6, duration: 800 });
+                setSelectedAnnotationId(id);
+              }}
+            />
+          )}
+
+          {selectedAnnotation && (
+            <Inspector
+              annotation={selectedAnnotation}
+              onClose={() => setSelectedAnnotationId(null)}
+              onDuplicate={(id) => setSelectedAnnotationId(id)}
+            />
+          )}
+        </>
       )}
 
-      <DrawToolbar
-        map={mapRef.current?.getMap() ?? null}
-        visible={drawMode}
-        onClose={() => setDrawMode(false)}
+      {/* Bottom-center status pill — visible whenever any tool is armed. */}
+      <ToolStatusPill
+        tool={activeTool}
+        draftCount={
+          activeTool.kind === "measure" ? measurePoints.length : draftCoords.length
+        }
+        measureReadout={measureReadout}
       />
     </div>
   );
